@@ -13,7 +13,7 @@ No test runner is configured yet (deliberately deferred — see "Current impleme
 
 ## Current implementation state
 
-Scaffolded with `create-next-app@latest` (Next.js 16, React 19, TypeScript, Tailwind v4, App Router, no `src/` dir). The app is being built MVP-first against **local mock data**, not a live Supabase project — see `lib/data/questionsRepository.ts`. Real Supabase integration and Vercel deployment are intentionally deferred; only that one repository function's implementation should change when that happens, per the abstraction boundary described below.
+Scaffolded with `create-next-app@latest` (Next.js 16, React 19, TypeScript, Tailwind v4, App Router, no `src/` dir). `lib/data/questionsRepository.ts` now queries a real Supabase project (see `lib/data/supabaseClient.ts`); the old local mock data (`lib/data/mockQuestions.ts`) has been removed now that the same 30 questions live in `supabase/seed.sql`. Requires `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `.env.local` (see `.env.local.example`). Vercel deployment is still deferred.
 
 **Tailwind v4 note:** there is no `tailwind.config.ts`. Theme customization (colors, keyframes/animations) lives in `app/globals.css` inside an `@theme inline { ... }` block — add new design tokens there, not in a JS config file.
 
@@ -27,8 +27,8 @@ A "Verdadeiro ou Falso" (True or False) quiz web app about **Claude Code** — a
 
 ## Architecture
 
-- **Stack:** Next.js (App Router) + TypeScript, Tailwind CSS v4, Supabase (Postgres, read-only content, not yet wired up), deployed on Vercel (not yet deployed).
-- **Data access abstraction:** `lib/data/questionsRepository.ts` exports the single async `getQuestions()` function that every caller (Server Components today, a future Supabase-backed implementation later) must go through. Nothing outside `lib/data/` imports `lib/data/mockQuestions.ts` directly — that's what makes the eventual Supabase swap a one-file change.
+- **Stack:** Next.js (App Router) + TypeScript, Tailwind CSS v4, Supabase (Postgres, read-only content), deployed on Vercel (not yet deployed).
+- **Data access abstraction:** `lib/data/questionsRepository.ts` exports the single async `getQuestions()` function that every caller must go through. Nothing outside `lib/data/` talks to Supabase directly — that's what keeps a future data-source change a one-file edit.
 - **Data fetching:** `app/quiz/page.tsx` (Server Component) calls `getQuestions()` on load and passes the result into the client-side game. Game state (score, lives, streak, current question, timer) lives in a Client Component (`components/QuizGame.tsx`, `useReducer`) — it is *not* persisted to the backend in the MVP.
 - **Result screen is in-game state, not a route** — `finished` is one of the statuses in the game state machine, rendered in place inside `QuizGame.tsx`, matching the PRD's explicit allowance for this.
 - **Structure:**
@@ -44,12 +44,15 @@ A "Verdadeiro ou Falso" (True or False) quiz web app about **Claude Code** — a
     quizLogic.ts               → pure functions: scoring, streak, lives, level progression
     data/
       questionsRepository.ts   → the only data-access entry point (getQuestions())
-      mockQuestions.ts         → current data source; will be replaced by Supabase later
+      supabaseClient.ts        → Supabase client, reads SUPABASE_URL / SUPABASE_ANON_KEY
   /types
     question.ts
+  /supabase
+    migrations/                → schema (questions table, enum, RLS policy)
+    seed.sql                   → the 30 questions, idempotent on (level, order_index)
   ```
 
-### Supabase schema — `questions` table (target shape once wired up)
+### Supabase schema — `questions` table
 
 | Column | Type | Notes |
 |---|---|---|

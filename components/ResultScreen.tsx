@@ -25,16 +25,18 @@ export default function ResultScreen({
 
   return (
     <div className="relative flex flex-col items-center gap-6 overflow-hidden rounded-2xl bg-white/5 p-6 text-center shadow-lg ring-1 ring-white/10 sm:p-8">
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center gap-4">
-        {CONFETTI_COLORS.map((color, i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            className={`h-3 w-3 rounded-sm ${color} animate-confetti-fall`}
-            style={{ animationDelay: `${i * 0.15}s` }}
-          />
-        ))}
-      </div>
+      {correctPercent >= 50 && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center gap-4">
+          {CONFETTI_COLORS.map((color, i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={`h-3 w-3 rounded-sm ${color} animate-confetti-fall`}
+              style={{ animationDelay: `${i * 0.15}s` }}
+            />
+          ))}
+        </div>
+      )}
 
       <p className="text-sm font-semibold uppercase tracking-wide text-foreground/60">
         Fim de jogo

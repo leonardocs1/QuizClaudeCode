@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer, useEffect, useRef } from "react";
+import { useReducer, useEffect, useRef, useState } from "react";
 import type { Question } from "@/types/question";
 import {
   type GameState,
@@ -63,10 +63,34 @@ export default function QuizGame({ initialQuestions }: QuizGameProps) {
     }
   }, [state.status, state.currentIndex]);
 
+  // Resets the answer-submission guard when a new question starts. Adjusted
+  // during render (React's recommended pattern for state that tracks a
+  // derived value) rather than in an effect, to avoid the extra render pass
+  // from calling setState inside an effect body.
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [syncedIndex, setSyncedIndex] = useState(state.currentIndex);
+  if (state.status === "playing" && syncedIndex !== state.currentIndex) {
+    setSyncedIndex(state.currentIndex);
+    setIsSubmitting(false);
+  }
+
   function handleAnswer(answer: boolean | null) {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     const elapsed = Date.now() - questionStartRef.current;
     const timeRemainingMs = Math.max(0, QUESTION_TIME_LIMIT_MS - elapsed);
     dispatch({ type: "ANSWER", answer, timeRemainingMs });
+  }
+
+  if (state.questions.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-2xl bg-white/5 p-8 text-center shadow-lg ring-1 ring-white/10">
+        <p className="text-lg font-bold">Não foi possível carregar as perguntas.</p>
+        <p className="text-sm text-foreground/70">
+          Tente novamente mais tarde.
+        </p>
+      </div>
+    );
   }
 
   if (state.status === "finished") {
@@ -115,7 +139,11 @@ export default function QuizGame({ initialQuestions }: QuizGameProps) {
       )}
 
       {state.status === "playing" && (
-        <QuestionCard statement={question.statement} onAnswer={handleAnswer} />
+        <QuestionCard
+          statement={question.statement}
+          onAnswer={handleAnswer}
+          disabled={isSubmitting}
+        />
       )}
 
       {state.status === "answered" && (

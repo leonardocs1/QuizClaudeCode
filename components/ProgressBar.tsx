@@ -12,7 +12,10 @@ export default function ProgressBar({
   positionInLevel,
   totalInLevel,
 }: ProgressBarProps) {
-  const percent = Math.round((positionInLevel / totalInLevel) * 100);
+  const percent =
+    totalInLevel === 0
+      ? 0
+      : Math.round((positionInLevel / totalInLevel) * 100);
 
   return (
     <div className="flex flex-col gap-1">
