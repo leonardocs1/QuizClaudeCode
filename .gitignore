@@ -17,9 +17,6 @@
 /.next/
 /out/
 
-# leftover scaffold temp dir (locked file being cleaned up)
-/quiz-app-tmp/
-
 # production
 /build
 
